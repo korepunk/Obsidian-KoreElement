@@ -1,728 +1,413 @@
 /** ---------------------------------------------------------------
-**  Kore Element Design
-**  -- Version 0.1.0
-**  -- Made by ElKapitan
-** Changes Log @see: https://github.com/ElKapitan/Obsidian-KoreElement/blob/main/CHANGELOG.md
+**  Kore Element
+**  -- Version 0.2.0 - modernized for Obsidian 1.x
+**  -- Made by Korepunk
+**
+**  What changed in 0.2.0
+**  - Ported to the Obsidian 1.x variable system: headings, code,
+**    bold/italic, links, tags, blockquotes, tables, checkboxes and
+**    readable line width are now set through core variables, so the
+**    editor (live preview) and reading view match by construction.
+**  - Removed all CodeMirror 5 / HyperMD selectors (dead in 1.x) and
+**    the legacy readable-width / view-header plumbing.
+**  - Added: step chips (`Step 1` in headings), [!box] and [!key]
+**    callout cards, quiet tables, h6 as a small-caps label.
+**  - --text-muted is now genuinely muted (#9fa3c4); the old value
+**    equalled --text-normal, which erased all text hierarchy.
+**  - --inline-code changed to #04868d (owner's choice, 2026-12-18).
 ** --------------------------------------------------------------- */
 
 /******************************************
-   Only Dark.
+   1. Palette and tokens  (dark only)
 ******************************************/
 
-:root
-{
-    --font-size-normal:              19px;
-    --font-size-code:                16px;
-    --font-size-side-dock:           16px;
-    --font-size-side-dock-title:     18px;
-    --font-size-status-bar:          16px;
-    --font-size-h1:                  24px;
-    --font-size-h2:                  23px;
-    --font-size-h3:                  22px;
-    --font-size-h4:                  21px;
-    --font-size-h5:                  20px;
-    --font-size-h6:                  19px;
-    --font-family-editor:            Avenir, Avenir Next, sans-serif;
-    --font-family-preview:           Avenir, Avenir Next, sans-serif;
-} 
+body {
+  /* type scale */
+  --font-text-size:    19px;   /* the in-app font-size slider overrides this */
+  --code-ke-size:      16px;
+  --font-ui-ke:        16px;
 
-.theme-light,
-.theme-dark {
-  --background-primary: #11121dff;
-  --background-primary-alt: #272943ff;
-  --background-secondary: #272943ff;
-  --background-secondary-alt: #11121dff;
-  --background-accent: #f8f8f2;
-  --background-modifier-border: #f8f8f2;
-  --background-modifier-form-field: rgba(0, 0, 0, 0.2);
-  --background-modifier-form-field-highlighted: rgba(0, 0, 0, 0.5);
-  --background-modifier-box-shadow: rgba(0, 0, 0, 0.3);
-  --background-modifier-success: #50fa7b; /*no sure*/
-  --background-modifier-error: #3d0000; /*no sure*/
-  --background-modifier-error-rgb: 61, 0, 0;
-  --background-modifier-error-hover: #470000;
-  --background-modifier-cover: rgba(0, 0, 0, 0.6);
-  --text-accent: #02f0e7;
-  --text-accent-hover: #8be9fd;
-  --text-normal: #f8f8f2;
-  --text-muted: #f8f8f2;
-  --text-faint: #02f0e7; /* change the icon colors on the sidebar */
-  --text-highlight-bg: #b92153;
-  --text-error: #ff79c6;
-  --text-error-hover: #ff79c6;
-  --text-selection: #6272a4; /* Chromium precess this color with alpha channel */
-  --text-on-accent: #f8f8f2;
+  /* families: theme-level fonts; user settings can still override  */
+  --font-text-theme:      Avenir, "Avenir Next", sans-serif;
+  --font-interface-theme: Avenir, "Avenir Next", sans-serif;
+  --font-monospace-theme: Monaco, Consolas, "JetBrains Mono", ui-monospace, monospace;
+
+  /* app accent (toggles, buttons, sliders) = Kore teal #04868d */
+  --accent-h: 183; --accent-s: 94%; --accent-l: 28%;
+
+  /* readable line width (replaces the old CM5 max-width blocks) */
+  --file-line-width: 900px;
+}
+
+.theme-dark, .theme-light {
+  --background-primary:        #11121d;
+  --background-primary-alt:    #272943;
+  --background-secondary:      #272943;
+  --background-secondary-alt:  #11121d;
+  --background-modifier-border: #2b2d45;
+  --background-modifier-hover:  rgba(2, 240, 231, 0.05);
+
+  --text-normal:        #f8f8f2;
+  --text-muted:         #9fa3c4;
+  --text-faint:         #6e7194;
+  --text-accent:        #02f0e7;
+  --text-accent-hover:  #8be9fd;
+  --text-on-accent:     #f8f8f2;
+  --text-highlight-bg:  #b92153;
+  --text-selection:     #6272a4;
+
   --interactive-normal: #04868d;
-  --interactive-hover: #b92153;
+  --interactive-hover:  #b92153;
   --interactive-accent: #04868d;
-  --interactive-accent-rgb: 123, 108, 217;
-  --interactive-accent-hover: #60819cff;
-  --scrollbar-active-thumb-bg: rgba(255, 255, 255, 0.2);
-  --scrollbar-bg: rgba(255, 255, 255, 0.05);
-  --scrollbar-thumb-bg: rgba(255, 255, 255, 0.1);
+  --interactive-accent-hover: #60819c;
 
-  --text-title-h1:              var(--text-accent);
-  --text-title-h2:              #04868d;
-  --text-title-h3:              #b92153;
-  --text-title-h4:              #cbdbe5;
-  --text-title-h5:              #cbdbe5;
-  --text-title-h6:              #cbdbe5;
-  --inline-code:                #bd93f9;
-  --code-block:                 #8be9fd;
-  --pre-code:                   #44475a;
-  --blockquote-border:          #b6ff6c;
-  --vim-cursor:                 #b92153;
-  --border-color:               #2b2727; /*also like transparent*/
+  /* Kore named colors */
+  --ke-green:        #50fa7b;
+  --ke-pink:         #b92153;
+  --ke-purple:       #bd93f9;
+  --ke-cyan:         #8be9fd;
+  --ke-lime:         #b6ff6c;
+  --ke-accent-soft:  rgba(2, 240, 231, 0.07);
+  --ke-card:         #272943;
+  --ke-card-border:  rgba(248, 248, 242, 0.14);
+  --ke-hairline:     rgba(248, 248, 242, 0.08);
+  --vim-cursor:      #b92153;
+
+  --inline-code:     #04868d;
+  --code-block:      #8be9fd;
+  --pre-code:        #44475a;
+
+  color-scheme: dark;
 }
 
-/*-------------------------------------*/
-/*      Search the following lines     */
-/*     to jump to specific section     */
-/*-------------------------------------*/
-/*  resize-handle and borders          */
-/*                tags               */
-/*             link              */
-/*                Cursor               */
-/* basic format in EDITOR and PREVIEW */
-/* Headings - EDITOR and PREVIEW */
-/*       Code block in  Preview        */
-/*       Code block in Editor          */
-/*              Brackets               */
-/*             Blockquote              */
-/*               table                 */
-/*              Checkbox               */
-/*           html in editor            */
-/*              popover                */
-/*             Side panel              */
-/*  internal embedded link in preview  */
-/*            graph view               */
-/*             settings                */
-/*           Hide side bar             */
-/*         width of content            */
-/*    at a rule line before ul list    *
-/*  Hide Scrollbar (recommend for mac)  */
-/*-------------------------------------*/
+/******************************************
+   2. Headings  (core variables: apply in
+      editor AND reading view automatically)
+******************************************/
 
-/***************************************/
-/*  resize-handle and borders          */
-/***************************************/
-
-/*vertical resize-handle*/
-.workspace-split.mod-vertical > * > .workspace-leaf-resize-handle,
-.workspace-split.mod-left-split > .workspace-leaf-resize-handle, 
-.workspace-split.mod-right-split > .workspace-leaf-resize-handle{
-  width: 1px !important;
-  background-color: var(--border-color);
+body {
+  --h1-size: 24px;  --h2-size: 23px;  --h3-size: 22px;
+  --h4-size: 21px;  --h5-size: 20px;  --h6-size: 12px;
+  --h1-weight: 500; --h2-weight: 500; --h3-weight: 500;
+  --h4-weight: 500; --h5-weight: 500; --h6-weight: 700;
+  --h1-color: var(--text-accent);
+  --h2-color: #04868d;
+  --h3-color: #b92153;
+  --h4-color: #cbdbe5;
+  --h5-color: #cbdbe5;
+  --h6-color: var(--text-muted);
 }
 
-/*horizontal resize-handle*/
-.workspace-split.mod-horizontal > * > .workspace-leaf-resize-handle{
-  height: 1px !important;
-  background-color: var(--border-color);
+/* h6 doubles as a small-caps label / eyebrow: group headers above
+   tables ("###### Workstation (WSL2)") or a kicker line.          */
+.markdown-rendered h6,
+.markdown-preview-view h6,
+.cm-header-6 {
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  margin: 1.6em 0 0.4em;
 }
 
-/*workspace ribbon when collapsed*/
-.workspace-ribbon.is-collapsed {
-  background-color: var(--background-primary-alt);
+/******************************************
+   3. Body text, bold, italics, selection
+******************************************/
+
+body {
+  --bold-weight: 600;
+  --bold-color: var(--ke-green);
+  --italic-color: var(--text-muted);
 }
 
-/*the vertical split*/
-.workspace-split.mod-root .workspace-split.mod-vertical .workspace-leaf-content,
-.workspace-split.mod-vertical > .workspace-split,
-.workspace-split.mod-vertical > .workspace-leaf,
-.workspace-tabs{
-  padding-right: 0px;
+::selection { background-color: var(--text-selection); }
+
+s, .cm-strikethrough { color: var(--text-muted); }
+
+.markdown-preview-view {
+  padding-top: 0;
 }
 
-/*status-bar*/
-.status-bar{
-  font-size: var(--font-size-status-bar);
-  background-color: var(--background-secondary-alt);
-  border-top: 0px;
+/******************************************
+   4. Links and tags
+******************************************/
+
+body {
+  --link-color:               var(--text-accent);
+  --link-color-hover:         var(--text-accent-hover);
+  --link-decoration:          none;
+  --link-decoration-hover:    none;
+  --link-external-color:      var(--text-accent);
+  --link-external-color-hover: var(--text-accent-hover);
+  --link-external-decoration: none;
+
+  --tag-color:        var(--ke-cyan);
+  --tag-color-hover:  var(--text-accent);
+  --tag-background:   transparent;
+  --tag-decoration:   none;
 }
 
-.document-search-container{
-  border-top: 0px;
-  border-right: 0px;
-  z-index: inherit;
+/* external links italic, to tell them from wiki links */
+a.external-link { font-style: italic; }
+
+/* footnote references */
+.cm-s-obsidian span.cm-footref,
+sup.footnote-ref a { color: var(--text-accent); }
+
+/******************************************
+   5. Code
+******************************************/
+
+body {
+  --code-size:       var(--code-ke-size);
+  --code-background: var(--pre-code);
+  --code-normal:     var(--code-block);   /* code-block text */
+  --code-radius:     6px;
 }
 
-.workspace-ribbon.mod-left.is-collapsed{
-  border-right: 1px solid var(--border-color);
+/* inline code keeps its own color, distinct from blocks */
+.markdown-rendered :not(pre) > code,
+.markdown-preview-view :not(pre) > code,
+.cm-s-obsidian .cm-inline-code {
+  color: var(--inline-code);
 }
 
-.workspace-ribbon.mod-right.is-collapsed{
-  border-left: 1px solid var(--border-color);
-}
+/******************************************
+   6. STEP CHIPS - `Step 1` inside a heading
+      Usage:   ## `Step 1` What the pipeline computes
+      (placed after §5 so it wins over the inline-code rule)
+******************************************/
 
-/*************************************/
-/*                tags               */
-/*************************************/
-
-/* Tag hover in preview */
-a.tag:hover {
-  color: var(--text-accent) !important;
-}
-
-/* Tag Color in editor and preview*/
-.cm-hashtag, a.tag {
-  color: var(--text-accent-hover) !important;
-  text-decoration: none !important;
-  font-style: normal !important;
-}
-
-/*********************************/
-/*             link              */
-/*********************************/
-
-/* link */
-a,
-.internal-link,
-.cm-hmd-internal-link,
-.cm-link,
-.cm-formatting-link,
-.cm-url {
-  text-decoration: none !important;
-}
-
-/* the url string in editor */
-.cm-s-obsidian span.cm-string{
-  color: var(--text-accent-hover) !important;
-}
-
-/* make external links italics to differentiate */
-a:not(.internal-link) {
-  font-style: italic;
-}
-
-/*footnote*/
-.cm-s-obsidian pre.HyperMD-footnote span.cm-hmd-footnote,
-.cm-s-obsidian span.cm-footref {
-  color: var(--text-accent) !important; 
-}
-
-/***************************************/
-/*                Cursor               */
-/***************************************/
-
-/* Cursor color and opacity */
-
-.cm-fat-cursor .CodeMirror-cursor, .cm-animate-fat-cursor
- {
-  width: 0.5em;
-  background: var(--vim-cursor);
-  opacity: 60% !important;
-}
-
-/**************************************/
-/* basic format in EDITOR and PREVIEW */
-/**************************************/
-
-/* font for everything outside of editor/preview panes */
-.app-container {
-  font-family: var(--font-family-preview);
-}
-
-/* set the text selection color for preview mode */
-::selection {
-  background-color: var(--text-selection);
-} 
-
-/* normal text outside of headings and code of editor */
-.cm-s-obsidian, .mod-single-child .cm-s-obsidian {
-  font-family: var(--font-family-editor);
-  font-size: var(--font-size-normal);
-}
-
-/* normal text outside of headings and code of preview */
-.markdown-preview-view, .mod-single-child .markdown-preview-view {
-  font-family: var(--font-family-editor);
-  font-size: var(--font-size-normal);
-  padding-top: 0px;
-  padding-left: 2% !important;
-  padding-right: 1% !important;
-}
-
-/* bold in preview and editor */
-strong, .cm-strong {
+.markdown-rendered h1 code, .markdown-rendered h2 code,
+.markdown-rendered h3 code, .markdown-rendered h4 code,
+.markdown-preview-view h1 code, .markdown-preview-view h2 code,
+.markdown-preview-view h3 code, .markdown-preview-view h4 code,
+.cm-header.cm-inline-code {
+  font-family: var(--font-monospace-theme);
+  font-size: 0.62em;
   font-weight: 600;
-  color: #50fa7b;
+  letter-spacing: 0.05em;
+  color: var(--text-accent);
+  background: var(--ke-accent-soft);
+  border: 1px solid rgba(2, 240, 231, 0.25);
+  border-radius: 6px;
+  padding: 2px 10px;
+  vertical-align: middle;
+  position: relative;
+  top: -0.08em;
 }
 
-/* emphasis in preview and editor */
-em, .cm-em {
-  color: var(--text-muted);
-  font-style: italic;
+/******************************************
+   7. CALLOUT CARDS
+      > [!box] Title     neutral dark card
+      > [!key] Title     teal accent card
+******************************************/
+
+.callout[data-callout="box"],
+.callout[data-callout="key"] {
+  border-radius: 10px;
+  padding: 14px 18px;
+  margin: 14px 0;
 }
-
-/* strikethrough in preview and editor */
-s, .cm-strikethrough {
-  color: var(--text-muted);
+.callout[data-callout="box"] {
+  --callout-color: 159, 163, 196;
+  background: var(--ke-card);
+  border: 1px solid var(--ke-card-border);
 }
-
-/* list in editor */
-.cm-s-obsidian span.cm-formatting-list {
-  color: var(--text-normal) !important;
+.callout[data-callout="key"] {
+  --callout-color: 2, 240, 231;
+  background: var(--ke-accent-soft);
+  border: 1px solid var(--interactive-accent);
 }
-
-/* horizontal line in preview */
-.markdown-preview-view hr {
-  background-color: var(--text-faint) !important;
+.callout[data-callout="box"] .callout-icon,
+.callout[data-callout="key"] .callout-icon { display: none; }
+.callout[data-callout="box"] .callout-title,
+.callout[data-callout="key"] .callout-title {
+  font-size: 1em; font-weight: 700; padding: 0; margin-bottom: 2px;
 }
+.callout[data-callout="box"] .callout-title-inner { color: var(--text-normal); }
+.callout[data-callout="key"] .callout-title-inner { color: var(--text-accent); }
+.callout[data-callout="box"] .callout-content,
+.callout[data-callout="key"] .callout-content { padding: 0; }
+.callout[data-callout="box"] .callout-content p,
+.callout[data-callout="key"] .callout-content p { margin: 6px 0 0; }
 
-/* embedded images */
-img:not(.emoji) {
-  display: block;
-  margin-left: auto;
-  margin-right: auto;
+/******************************************
+   8. Blockquote
+******************************************/
+
+body {
+  --blockquote-border-thickness: 4px;
+  --blockquote-border-color: var(--ke-lime);
+  --blockquote-background-color: var(--pre-code);
+  --blockquote-font-style: italic;
 }
-/* img hover zoom out img*/
-img:hover {
-  transform: scale(1.04);
-  transition: transform 0.25s ease-in-out 0s;
-}
-
-.community-theme img:hover{
-  transform: none;
-}
-
-/*********************************/
-/* Headings - EDITOR and PREVIEW */
-/*********************************/
-
-
-/* headings for editor and preview */
-.cm-header-1, .markdown-preview-view h1
-{
-  font-family: var(--font-family-editor);
-  font-weight: 500;
-  font-size: var(--font-size-h1);
-  color: var(--text-title-h1);
-}
-
-.cm-header-2, .markdown-preview-view h2
-{
-  font-family: var(--font-family-editor);
-  font-weight: 500;
-  font-size: var(--font-size-h2);
-  color: var(--text-title-h2);
-}
-
-.cm-header-3, .markdown-preview-view h3
-{
-  font-family: var(--font-family-editor);
-  font-weight: 500;
-  font-size: var(--font-size-h3);
-  color: var(--text-title-h3);
-}
-
-.cm-header-4, .markdown-preview-view h4
-{
-  font-family: var(--font-family-editor);
-  font-weight: 500;
-  font-size: var(--font-size-h4);
-  color: var(--text-title-h4);
-}
-
-.cm-header-5, .markdown-preview-view h5
-{
-  font-family: var(--font-family-editor);
-  font-weight: 500;
-  font-size: var(--font-size-h5);
-  color: var(--text-title-h5);
-}
-
-.cm-header-6, .markdown-preview-view h6
-{
-  font-family: var(--font-family-editor);
-  font-weight: 500;
-  font-size: var(--font-size-h6);
-  color: var(--text-title-h6);
-}
-
-/***************************************/
-/*         Code block in  Preview      */
-/***************************************/
-
-/* code blocks in preview */
-pre code {
-  font-family: monaco !important;
-  font-size: var(--font-size-code) !important;
-  padding: 6px !important;
-  line-height: normal;
-  display: block;
-  color: var(--code-block)  !important;
-}
-
-/* padding of code blocks in preview */
-.markdown-preview-view pre {
-  padding: 0px !important;
-}
-
-/* font-size of in-line block for preview */
-.markdown-preview-view code
-{
-  font-size: var(--font-size-code);
-}
-
-
-/* remove the shadow that typically affect light mode */
-.theme-dark code[class*="language-"],
-.theme-dark pre[class*="language-"],
-.theme-light code[class*="language-"],
-.theme-light pre[class*="language-"]
-{
-    text-shadow: none !important;
-    color: var(--text-faint) !important;
-    background-color: var(--pre-code);
-}
-
-/***************************************/
-/*              Brackets               */
-/***************************************/
-
-.cm-s-obsidian span.cm-formatting-link {
-  color: var(--text-accent) !important;
-}
-
-/***************************************/
-/*             Blockquote              */
-/***************************************/
-
-/* for editor */
-.cm-quote {
-  color: var(--text-normal) !important;
-  font-style: italic;
-}
-
-/* for preview */
+.markdown-rendered blockquote:not(.callout *),
 .markdown-preview-view blockquote {
-  background-color: var(--pre-code);
-  border: 0px solid;
-  border-color: var(--blockquote-border) !important;
-  border-left-width: 4px !important;
   border-radius: 0 8px 8px 0;
   line-height: 1.5em;
-  margin: 30px 0px;
-  font-style: italic;
+  margin: 30px 0;
 }
 
-/***************************************/
-/*             table                   */
-/***************************************/
+/******************************************
+   9. QUIET TABLES - hairline rules only,
+      small-caps headers, aligned digits
+******************************************/
 
-th {
-  font-weight: 800 !important;
+body {
+  --table-border-width: 0;
+  --table-header-background: transparent;
+  --table-header-background-hover: transparent;
+  --table-header-color: var(--text-muted);
+  --table-header-weight: 700;
+  --table-header-size: 12px;
+  --table-row-background-hover: rgba(2, 240, 231, 0.04);
 }
 
+.markdown-rendered table,
+.markdown-preview-view table { border-collapse: collapse; margin: 1em 0; }
+
+.markdown-rendered th,
 .markdown-preview-view th {
-    font-weight: 800;
-    background-color: var(--background-secondary) !important;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  text-align: left;
+  border: none;
+  border-bottom: 1px solid var(--ke-card-border);
+  padding: 8px 14px;
 }
 
-thead {
-  border-bottom: 3px solid var(--background-modifier-border);
+.markdown-rendered td,
+.markdown-preview-view td {
+  border: none;
+  border-bottom: 1px solid var(--ke-hairline);
+  padding: 8px 14px;
+  font-variant-numeric: tabular-nums;   /* digits line up in columns */
 }
 
-.table {
-  padding: 4px;
-  line-height: normal;
-  display: block;
-  border-top-left-radius: 4px;
-  border-top-right-radius: 4px;
-  border-bottom-right-radius: 4px;
-  border-bottom-left-radius: 4px;
+/* backticked numbers in tables: plain mono figures, not code pills */
+.markdown-rendered td code,
+.markdown-preview-view td code {
+  font-family: var(--font-monospace-theme);
+  font-size: 0.95em;
+  color: var(--text-normal);
+  background: transparent;
+  padding: 0;
 }
 
-/***************************************/
-/*               Checkbox              */
-/***************************************/
+/******************************************
+   10. Checkboxes - hollow box, glowing ✓
+       (the one section that pokes at core
+       internals; if a core update breaks
+       it, delete down to §11 and the
+       native teal checkbox takes over)
+******************************************/
 
-.markdown-preview-view .task-list-item-checkbox:checked::before {
-  content: '✓';
-  position: absolute;
-  color: var(--text-accent);
-  font-size:1em;
-  line-height: 1.25em;
-  width:1.2em;
-  text-align:center;
-  text-shadow: 0 0 0.1em var(--text-accent);
+body {
+  --checkbox-size: 1.2em;
+  --checkbox-radius: 2px;
+  --checkbox-color: transparent;
+  --checkbox-border-color: var(--text-muted);
+  --checkbox-border-color-hover: var(--text-accent);
+  --checkbox-marker-color: var(--text-accent);
 }
-
-.markdown-preview-view .task-list-item-checkbox {
-  -webkit-appearance: none;
-  top: 0.2em !important;
-  right: 4px;
-  box-sizing: border-box;
-  border: 1px solid  var(--text-muted);
-  position: relative;
-  width: 1.25em;
-  height: 1.25em;
-  margin: 0;
+input[type="checkbox"].task-list-item-checkbox {
   box-shadow: 0 0 0.1em var(--text-muted);
+  background-color: transparent;
+}
+input[type="checkbox"].task-list-item-checkbox:checked {
+  background-color: transparent;
+  border-color: var(--text-accent);
+}
+input[type="checkbox"].task-list-item-checkbox:checked::after {
+  background-color: var(--text-accent);  /* core draws the ✓ as a mask */
 }
 
-.checkbox-container {
-    background-color: var(--background-primary);
+/******************************************
+   11. Images and embeds
+******************************************/
+
+img:not(.emoji) { display: block; margin-left: auto; margin-right: auto; }
+.markdown-rendered img:hover:not(.emoji) {
+  transform: scale(1.04);
+  transition: transform 0.25s ease-in-out;
 }
 
-
-/***************************************/
-/*              popover                */
-/***************************************/
-
-.popover{
-  border: 1px solid var(--border-color);
-  background-color: var(--background-secondary);
-}
-
-
-/***************************************/
-/*            Side panel               */
-/***************************************/
-
-/* search result in backlink or file search */
-.search-result-file-title {  
-  font-size: 15px ;
-}
-
-.search-result-file-matches, .search-empty-state {
-  font-size: var(--font-size-side-dock);
-}
-
-/*decrease the spacing between result items*/
-.search-result-file-title,
-.search-result-file-match {
-  padding: 0px 10px;
-}
-
-.nav-file-title, .nav-folder-title {
-  border-bottom-left-radius: 0 !important;
-  border-bottom-right-radius: 0 !important;
-  border-top-left-radius: 0 !important;
-  border-top-right-radius: 0 !important;
-}
-
-/*backlink pane*/
-.workspace-leaf-content[data-type="backlink"] .view-content{
-  background-color: var(--background-secondary);
-}
-
-.workspace-leaf-content[data-type="tag"] .tag-pane-tag-count,
-.workspace-leaf-content[data-type="tag"] .tag-pane-tag-text {  
-  font-size: var(--font-size-side-dock);
-}
-
-.workspace-leaf-content[data-type="backlink"] .search-result-file-matches {
-  font-size: var(--font-size-side-dock);
-}
-/***************************************/
-/* internal embedded link in preview   */
-/***************************************/
-
-/* Naked Embeds */
+/* naked embeds */
 .markdown-embed-title { display: none; }
-.markdown-preview-view .markdown-embed-content>:first-child { margin-top: 0; }
-.markdown-preview-view .markdown-embed-content>:last-child { margin-bottom: 0; }
-/*remove the following two line, you will get border and scroll*/
-.markdown-preview-view .markdown-embed { border:none; padding:0; margin:0; }
-.markdown-preview-view .markdown-embed-content 
-{ 
-  max-height: unset;
-  background-color: var(--background-secondary);
-}
+.markdown-rendered .markdown-embed { border: none; padding: 0; margin: 0; }
+.markdown-rendered .markdown-embed-content { max-height: unset; }
+.markdown-embed-link { color: var(--text-faint); }
+.markdown-embed-link:hover { color: var(--text-accent); }
 
-/* the link on the top right corner*/
-.markdown-embed-link {
-color: var(--text-faint) !important;
-}
-
-.markdown-embed-link:hover {
-color: var(--text-accent) !important;
-}
-
-/***************************************/
-/*             graph view              */
-/***************************************/
-.graph-view.color-circle,
-.graph-view.color-fill-highlight,
-.graph-view.color-line-highlight
-{
-    color: var(--text-accent) !important;    
-}
-
-.graph-view.color-text
-{
-    color: var(--text-normal) !important;
-}
-
-.graph-view.color-line {
-    color: #6272a4;
-}
-
-.graph-view.color-fill{
-    color: var(--text-muted);
-}
-
-.workspace-leaf-content[data-type = "graph"] .view-content{
-  background-color: var(--background-primary);
-}
-
-/***************************************/
-/*            settings                 */
-/***************************************/
-
-.modal.mod-settings button:not(.mod-cta):hover {
-  background-color: var(--interactive-accent-hover);
-}
-
-/***************************************/
-/*            Hide side bar            */
-/***************************************/
-
-.workspace-ribbon:not(:hover) .workspace-ribbon-collapse-btn, 
-.workspace-ribbon:not(:hover) .side-dock-actions, 
-.workspace-ribbon:not(:hover) .side-dock-settings {
-  display:none; 
-  transition: all 300ms ease-in-out;}
-.workspace-ribbon:not(:hover) {
-  width: 0px;
-  transition: all 300ms ease-in-out;}
-
-.workspace-split.mod-left-split {margin-left: 0px;}
-.workspace-split.mod-right-split {margin-right: 0px;}
-
-/***************************************/
-/*           width of content          */
-/***************************************/
-
-.markdown-source-view.is-readable-line-width .CodeMirror {
-  max-width: 900px;
-  margin-left: auto;
-  margin-right: auto;
-}
-
-.markdown-preview-view.is-readable-line-width .markdown-preview-section {
-  max-width: 900px;
-  margin-left: 30px;
-  margin-right: 30px;
-}
-
-
-/* header */
-
-.theme-dark .view-header {
-  background-color: var(--background-primary) !important;   
-  border-top: 1px solid var(--border-color) !important;
-  border-bottom: 1px solid var(--border-color) !important;
-}
-
-.theme-dark .view-header-title-container:after {
-  background: linear-gradient(to bottom, transparent, var(--background-primary)) !important;
-}
-
-.theme-dark .workspace-leaf.mod-active .view-header {
-  background-color: var(--background-secondary-alt) !important;  
-  border-top: 0px !important;
-  border-bottom: 3px solid var(--interactive-accent) !important;
-}
-
-.workspace-leaf.mod-active .view-header-title-container:after {
-  background: linear-gradient(to bottom, transparent, var(--background-secondary-alt)) !important;
-}
-
-.workspace-leaf.mod-active .view-header-title,
-.workspace-leaf.mod-active .view-header-icon
-{
-  color: var(--background-modifier-border);
-}
-
-.view-header-title, .view-header-icon, .view-action{
-  color: var(--text-faint);
-}
-.view-header-title
-{
-  font-size: 20px;
-}
-
-/***************************************/
-/*    at a rule line before ul list    */
-/***************************************/
-
+/* rule line before nested lists */
 ul ul { position: relative; }
 ul ul::before {
-  content:'';
-  border-left: 1px solid var(--border-color);
-  position: absolute;
+  content: '';
+  border-left: 1px solid var(--background-modifier-border);
+  position: absolute; left: -1em; top: 0; bottom: 0;
 }
-ul ul::before { left: -1em; top: 0; bottom: 0; }
+ul .task-list-item ul::before { left: 0.15em; }
 
-/* rule line when there are checkboxes*/
-ul .task-list-item ul::before {left: 0.15em !important}
+/******************************************
+   12. Workspace chrome
+******************************************/
 
-/***************************************/
-/*       Code block in Editor          */
-/***************************************/
-
-/* in-line block for editor */
-.cm-s-obsidian span.cm-inline-code,
-.cm-s-obsidian span.cm-inline-code.cm-hmd-indented-code,
-.cm-s-obsidian span.cm-inline-code:not(.cm-formatting):not(.cm-hmd-indented-code)
-{
-  background-color: var(--pre-code-bg);
-  color: var(--inline-code) !important;
-  bottom: 0px !important;
+/* status bar */
+.status-bar {
+  font-size: var(--font-ui-ke);
+  background-color: var(--background-secondary-alt);
+  border-top: none;
 }
 
- /* Editor CodeBlock TEXT Appearance */
-.cm-s-obsidian pre.HyperMD-codeblock {
-  font-family: monaco !important;
-  font-size: var(--font-size-code) !important;
-  padding: 1px !important;
-  display: block;
-  color: var(--code-block) !important;
-  font-weight: 500;
-  text-indent: 0px !important;
+/* side panels: file explorer, search, tags, backlinks */
+.nav-file-title, .nav-folder-title { border-radius: 0; }
+.search-result-file-title { font-size: 15px; }
+.search-result-file-matches, .search-empty-state,
+.tag-pane-tag-count, .tag-pane-tag-text { font-size: var(--font-ui-ke); }
+.search-result-file-title, .search-result-file-match { padding: 0 10px; }
+.workspace-leaf-content[data-type="backlink"] .view-content {
+  background-color: var(--background-secondary);
 }
 
-/*remove the border of codeblock in editor */
-.HyperMD-codeblock-bg{
-  border: 0px !important;
+/* hover popover */
+.popover {
+  border: 1px solid var(--background-modifier-border);
+  background-color: var(--background-secondary);
 }
 
-/*an active line highlight in vim normal mode 
-.cm-fat-cursor .CodeMirror-activeline .CodeMirror-linebackground{
-  background-color: var(--text-selection) !important;
-} */
-
-/* in-line block for preview */
-code{
-  color: var(--inline-code) !important;
-  bottom: 0px !important;
+/* active pane: teal underline on its header */
+.workspace-leaf.mod-active .view-header {
+  border-bottom: 2px solid var(--interactive-accent);
 }
 
-/* graph css  */
-.theme-dark .graph-view.color-arrow {
-  color: #50fa7b;
-  }
-  
-  .theme-dark .graph-view.color-fill-tag {
-    color: #b92153;
-  }
-  
-  .theme-dark .graph-view.color-fill-attachment {
-    color: #ff5555;
-  }
-  
-  .theme-dark .graph-view.color-fill-unresolved {
-    color: #6272a4; 
-  }
+/* graph view */
+.graph-view.color-circle, .graph-view.color-fill-highlight,
+.graph-view.color-line-highlight { color: var(--text-accent); }
+.graph-view.color-text  { color: var(--text-normal); }
+.graph-view.color-line  { color: #6272a4; }
+.graph-view.color-fill  { color: var(--text-muted); }
+.graph-view.color-arrow { color: var(--ke-green); }
+.graph-view.color-fill-tag        { color: var(--ke-pink); }
+.graph-view.color-fill-attachment { color: #ff5555; }
+.graph-view.color-fill-unresolved { color: #6272a4; }
 
-  .search-result-collapse-indicator {
-    position: absolute;
-    left: 0;
-    top: -3px;
-    color: var(--text-faint);
-    transition: transform 100ms ease-in-out;
-    padding: 0px  !important;
-  }
+/* vim block cursor */
+.cm-fat-cursor .cm-cursor, .cm-animate-fat-cursor {
+  background: var(--vim-cursor);
+  opacity: 0.6;
+}
+
+/******************************************
+   13. Auto-hiding ribbon  (experimental:
+       carried over from 0.1.0; remove this
+       section if the left edge misbehaves)
+******************************************/
+
+.workspace-ribbon:not(:hover) .side-dock-actions,
+.workspace-ribbon:not(:hover) .side-dock-settings {
+  display: none;
+  transition: all 300ms ease-in-out;
+}
+.workspace-ribbon.mod-left:not(:hover) {
+  width: 4px;
+  transition: all 300ms ease-in-out;
+}
